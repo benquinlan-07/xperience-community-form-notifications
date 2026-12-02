@@ -236,7 +236,7 @@ public class FormNotificationEditPage : ModelEditPage<FormNotificationEditPage.E
         public string AutoresponderSubject { get; set; }
 
         [DropDownComponent(Label = "Email source", Options = EMAIL_SOURCE_OPTIONS, Order = 4)]
-        [RequiredIfTrueValidationRule(nameof(AutoresponderEnabled), FieldName = "Recipient email field")]
+        [RequiredIfTrueValidationRule(nameof(AutoresponderEnabled), FieldName = "Email source")]
         [VisibleIfTrue(nameof(AutoresponderEnabled))]
         public string AutoresponderEmailSource { get; set; }
 
@@ -247,12 +247,12 @@ public class FormNotificationEditPage : ModelEditPage<FormNotificationEditPage.E
         public IEnumerable<EmailRelatedItem> AutoresponderEmailChannelConfiguration { get; set; }
 
         [DropDownComponent(Label = "Email template", DataProviderType = typeof(EmailTemplateDataProvider), Order = 5)]
-        [RequiredIfTrueValidationRule(nameof(AutoresponderEnabled), FieldName = "Recipient email field")]
+        [RequiredIfTrueValidationRule(nameof(AutoresponderEnabled), FieldName = "Email template")]
         [VisibleIfEqualTo(nameof(AutoresponderEmailSource), "Inline message")]
         public string AutoresponderTemplate { get; set; }
 
         [RichTextEditorComponent(Label = "Message", Order = 6, ExplanationText = "To automatically output all form data in the message, use the expression {% FormData %}.")]
-        [RequiredIfTrueValidationRule(nameof(AutoresponderEnabled), FieldName = "Recipient email field")]
+        [RequiredIfTrueValidationRule(nameof(AutoresponderEnabled), FieldName = "Message")]
         [VisibleIfEqualTo(nameof(AutoresponderEmailSource), "Inline message")]
         public string AutoresponderMessage { get; set; }
 
@@ -275,7 +275,7 @@ public class FormNotificationEditPage : ModelEditPage<FormNotificationEditPage.E
         public string NotificationSubject { get; set; }
 
         [DropDownComponent(Label = "Email source", Options = EMAIL_SOURCE_OPTIONS, Order = 14)]
-        [RequiredIfTrueValidationRule(nameof(NotificationEnabled), FieldName = "Recipient email field")]
+        [RequiredIfTrueValidationRule(nameof(NotificationEnabled), FieldName = "Email source")]
         [VisibleIfTrue(nameof(NotificationEnabled))]
         public string NotificationEmailSource { get; set; }
 
@@ -286,12 +286,12 @@ public class FormNotificationEditPage : ModelEditPage<FormNotificationEditPage.E
         public IEnumerable<EmailRelatedItem> NotificationEmailChannelConfiguration { get; set; }
 
         [DropDownComponent(Label = "Email template", DataProviderType = typeof(EmailTemplateDataProvider), Order = 15)]
-        [RequiredIfTrueValidationRule(nameof(NotificationEnabled), FieldName = "Recipient email field")]
+        [RequiredIfTrueValidationRule(nameof(NotificationEnabled), FieldName = "Email template")]
         [VisibleIfEqualTo(nameof(NotificationEmailSource), "Inline message")]
         public string NotificationTemplate { get; set; }
 
         [RichTextEditorComponent(Label = "Message", Order = 16, ExplanationText = "To automatically output all form data in the message, use the expression {% FormData %}.")]
-        [RequiredIfTrueValidationRule(nameof(NotificationEnabled), FieldName = "Recipient email field")]
+        [RequiredIfTrueValidationRule(nameof(NotificationEnabled), FieldName = "Message")]
         [VisibleIfEqualTo(nameof(NotificationEmailSource), "Inline message")]
         public string NotificationMessage { get; set; }
 
