@@ -14,6 +14,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using XperienceCommunity.FormNotifications.Controls;
 using XperienceCommunity.FormNotifications.Models;
+using XperienceCommunity.FormNotifications.RichTextEditor;
 using XperienceCommunity.FormNotifications.UI;
 using XperienceCommunity.FormNotifications.ValidationRules;
 using static System.Net.Mime.MediaTypeNames;
@@ -251,7 +252,7 @@ public class FormNotificationEditPage : ModelEditPage<FormNotificationEditPage.E
         [VisibleIfEqualTo(nameof(AutoresponderEmailSource), "Inline message")]
         public string AutoresponderTemplate { get; set; }
 
-        [RichTextEditorComponent(Label = "Message", Order = 6, ExplanationText = "To automatically output all form data in the message, use the expression {% FormData %}.")]
+        [RichTextEditorComponent(ConfigurationName = FormNotificationRichTextEditorConfiguration.IDENTIFIER, Label = "Message", Order = 6, ExplanationText = "To automatically output all form data in the message, use the expression {% FormData %}.")]
         [RequiredIfTrueValidationRule(nameof(AutoresponderEnabled), FieldName = "Message")]
         [VisibleIfEqualTo(nameof(AutoresponderEmailSource), "Inline message")]
         public string AutoresponderMessage { get; set; }
@@ -290,7 +291,7 @@ public class FormNotificationEditPage : ModelEditPage<FormNotificationEditPage.E
         [VisibleIfEqualTo(nameof(NotificationEmailSource), "Inline message")]
         public string NotificationTemplate { get; set; }
 
-        [RichTextEditorComponent(Label = "Message", Order = 16, ExplanationText = "To automatically output all form data in the message, use the expression {% FormData %}.")]
+        [RichTextEditorComponent(ConfigurationName = FormNotificationRichTextEditorConfiguration.IDENTIFIER, Label = "Message", Order = 16, ExplanationText = "To automatically output all form data in the message, use the expression {% FormData %}.")]
         [RequiredIfTrueValidationRule(nameof(NotificationEnabled), FieldName = "Message")]
         [VisibleIfEqualTo(nameof(NotificationEmailSource), "Inline message")]
         public string NotificationMessage { get; set; }

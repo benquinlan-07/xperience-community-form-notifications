@@ -59,6 +59,10 @@ Install-Package XperienceCommunity.FormNotifications
 1. Submit the form.
 
 1. Watch the magic happen.
+
+Inline messages use a package-provided rich text configuration with email-oriented paragraph,
+text, list, alignment, and link controls.
+
 ## Advanced Features
 
 ### Custom Email Message Transformation
