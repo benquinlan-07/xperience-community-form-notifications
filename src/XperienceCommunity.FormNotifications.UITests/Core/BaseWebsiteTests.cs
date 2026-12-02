@@ -1,4 +1,3 @@
-using NUnit.Framework.Legacy;
 using OpenQA.Selenium;
 using XperienceCommunity.FormNotifications.UITests.Helpers;
 
@@ -16,8 +15,8 @@ namespace XperienceCommunity.FormNotifications.UITests.Core
         public void Website_Did_Start()
         {
             NavigationHelpers.GoToHomepage(WebDriver);
-            var logo = WebDriver.FindElement(By.ClassName("logo-image"));
-            ClassicAssert.IsNotNull(logo);
+            var heading = WebDriver.FindElement(By.CssSelector("main h1"));
+            Assert.That(heading.Text, Is.EqualTo("Roasted with care, poured with joy."));
         }
 
         [Test]
@@ -25,7 +24,7 @@ namespace XperienceCommunity.FormNotifications.UITests.Core
         {
             NavigationHelpers.SignInToAdmin(WebDriver);
             var menuElement = WebDriver.FindElement(By.CssSelector("[data-testid=application-menu]"));
-            ClassicAssert.IsNotNull(menuElement);
+            Assert.That(menuElement, Is.Not.Null);
         }
 
         [TearDown]

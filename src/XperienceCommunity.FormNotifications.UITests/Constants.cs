@@ -5,6 +5,6 @@ namespace XperienceCommunity.FormNotifications.UITests
         public const string BaseUrl = "https://localhost:53370";
         public const string AdministratorUsername = "administrator";
         public const string AdministratorPassword = "xperience";
-        public const int DefaultImplicitWaitTimeSeconds = 10;
+        public const int DefaultImplicitWaitTimeSeconds = 30;
     }
 }

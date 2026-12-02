@@ -42,6 +42,7 @@ namespace XperienceCommunity.FormNotifications.Services
         private readonly IInfoProvider<EmailChannelInfo> _emailChannelInfoProvider;
         private readonly IEnumerable<IFormNotificationEmailMessageHandler> _emailMessageHandlers;
         private readonly IInfoProvider<FormEmailTemplateInfo> _formEmailTemplateInfoProvider;
+        private readonly IBizFormFilePathProvider _bizFormFilePathProvider;
 
         public FormNotificationEmailService(IEventLogService eventLogService, 
             IEmailService emailService,
@@ -54,7 +55,8 @@ namespace XperienceCommunity.FormNotifications.Services
             IInfoProvider<EmailChannelSenderInfo> emailChannelSenderInfoProvider,
             IInfoProvider<EmailChannelInfo> emailChannelInfoProvider,
             IEnumerable<IFormNotificationEmailMessageHandler> emailMessageHandlers,
-            IInfoProvider<FormEmailTemplateInfo> formEmailTemplateInfoProvider
+            IInfoProvider<FormEmailTemplateInfo> formEmailTemplateInfoProvider,
+            IBizFormFilePathProvider bizFormFilePathProvider
             )
         {
             _eventLogService = eventLogService;
@@ -69,6 +71,7 @@ namespace XperienceCommunity.FormNotifications.Services
             _emailChannelInfoProvider = emailChannelInfoProvider;
             _emailMessageHandlers = emailMessageHandlers;
             _formEmailTemplateInfoProvider = formEmailTemplateInfoProvider;
+            _bizFormFilePathProvider = bizFormFilePathProvider;
         }
 
         public async Task SendFormEmails(BizFormItem bizFormItem)
@@ -225,7 +228,7 @@ namespace XperienceCommunity.FormNotifications.Services
                 {
                     bodyContent = await emailContentFilter.Apply(bodyContent, emailConfiguration, dataContext);
                 }
-                catch (ArgumentNullException ex)
+                catch (ArgumentNullException)
                 {
                     // Ignore this as it will only come about on filters expecting an email configuration when none is provided
                 }
@@ -253,23 +256,41 @@ namespace XperienceCommunity.FormNotifications.Services
             {
                 foreach (var bizFormUploadFile in attachments)
                 {
-                    var filePath = FormHelper.GetFilePhysicalPath(bizFormUploadFile.SystemFileName);
-                    var reader = File.OpenRead(filePath);
-                    toSend.Attachments.Add(new Attachment(reader, bizFormUploadFile.OriginalFileName));
+                    toSend.Attachments.Add(CreateAttachment(_bizFormFilePathProvider.GetFilesFolderPath(), bizFormUploadFile));
                 }
             }
 
-            // Apply custom transformations via registered handlers
-            if (_emailMessageHandlers != null)
-            {
-                foreach (var handler in _emailMessageHandlers)
-                {
-                    toSend = await handler.TransformEmailMessageAsync(toSend, formNotification, emailConfiguration, bizFormItem, isAutoresponder);
-                }
-            }
+            toSend = await ApplyMessageHandlers(
+                _emailMessageHandlers,
+                toSend,
+                formNotification,
+                emailConfiguration,
+                bizFormItem,
+                isAutoresponder);
 
             // Send email
             await _emailService.SendEmail(toSend);
+        }
+
+        internal static Attachment CreateAttachment(string filesFolderPath, BizFormUploadFile uploadFile)
+        {
+            var filePath = System.IO.Path.Combine(filesFolderPath, uploadFile.SystemFileName);
+            var reader = System.IO.File.OpenRead(filePath);
+            return new Attachment(reader, uploadFile.OriginalFileName);
+        }
+
+        internal static async Task<EmailMessage> ApplyMessageHandlers(
+            IEnumerable<IFormNotificationEmailMessageHandler> handlers,
+            EmailMessage emailMessage,
+            FormNotificationInfo formNotification,
+            EmailConfigurationInfo emailConfiguration,
+            BizFormItem bizFormItem,
+            bool isAutoresponder)
+        {
+            foreach (var handler in handlers)
+                emailMessage = await handler.TransformEmailMessageAsync(emailMessage, formNotification, emailConfiguration, bizFormItem, isAutoresponder);
+
+            return emailMessage;
         }
 
         private string ResolveMacros(MacroResolver macroResolver, string content)

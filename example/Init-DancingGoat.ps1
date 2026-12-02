@@ -74,10 +74,15 @@ function Get-LatestPackageVersion {
     
     try {
         Write-Host "Fetching latest version of $PackageName..." -ForegroundColor Cyan
-        $nugetUrl = "https://api.nuget.org/v3-flatcontainer/$PackageName/index.json"
-        $response = Invoke-WebRequest -Uri $nugetUrl -ErrorAction Stop
-        $versions = $response.Content | ConvertFrom-Json
-        $latestVersion = $versions.versions[-1]
+        $normalizedPackageName = $PackageName.ToLowerInvariant()
+        $nugetUrl = "https://api.nuget.org/v3-flatcontainer/$normalizedPackageName/index.json"
+        $response = Invoke-RestMethod -Uri $nugetUrl -ErrorAction Stop
+        $latestVersion = $response.versions[-1]
+
+        if ([string]::IsNullOrWhiteSpace($latestVersion)) {
+            throw "No versions were returned for $PackageName."
+        }
+
         Write-Host "Latest version: $latestVersion" -ForegroundColor Green
         return $latestVersion
     }
@@ -201,7 +206,12 @@ function Initialize-Database {
         -a "xperience" `
         --hash-string-salt $Config.HashStringSalt `
         --license-file $Config.LicenseFilePath `
+        --connection-timeout 600 `
         --recreate-existing-database
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Database initialization failed with exit code: $LASTEXITCODE"
+    }
 }
 
 function Add-CommunityPackages {
@@ -244,6 +254,23 @@ function Add-CommunityPackages {
             dotnet add "$($Config.ProjectName)\$($Config.ProjectName).csproj" reference $file.FullName
         }
     }
+
+    $programPath = Join-Path $Config.ProjectName "Program.cs"
+    $builderMarker = "var builder = WebApplication.CreateBuilder(args);"
+    $serviceRegistration = "XperienceCommunity.FormNotifications.ExtensionStartupExtensions.AddFormNotificationsExtensionServices(builder.Services);"
+    $programContent = Get-Content -Path $programPath -Raw
+
+    if (-not $programContent.Contains($serviceRegistration)) {
+        if (-not $programContent.Contains($builderMarker)) {
+            throw "Could not register form notification services because '$builderMarker' was not found in $programPath."
+        }
+
+        $programContent = $programContent.Replace(
+            $builderMarker,
+            "$builderMarker`r`n`r`n$serviceRegistration"
+        )
+        Set-Content -Path $programPath -Value $programContent -Encoding UTF8
+    }
 }
 
 function Build-Solution {
@@ -272,7 +299,7 @@ try {
     
     # Get latest version
     $latestVersion = Get-LatestPackageVersion -PackageName $Config.PackageName
-    $projectDirectory = ".\DancingGoat\$latestVersion"
+    $projectDirectory = Join-Path $PSScriptRoot "DancingGoat\$latestVersion"
     $databaseName = $Config.DatabaseNamePrefix + $latestVersion
     
     # Store original location

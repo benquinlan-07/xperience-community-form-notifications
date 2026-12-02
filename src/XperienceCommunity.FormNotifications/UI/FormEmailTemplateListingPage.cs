@@ -8,26 +8,31 @@ using CMS.DataEngine.Query;
 using XperienceCommunity.FormNotifications.Models;
 using XperienceCommunity.FormNotifications.UI;
 
-[assembly: UIPage(typeof(FormsApplication), "email-templates", typeof(FormEmailTemplateListingPage), "Email templates", TemplateNames.LISTING, 500, Icon = "xp-message")]
+[assembly: UIPage(typeof(FormsWorkspace), "email-templates", typeof(FormEmailTemplateListingPage), "Email templates", TemplateNames.LISTING, 500, Icon = "xp-message")]
+[assembly: UIPage(typeof(FormEmailTemplateListingPage), PageParameterConstants.PARAMETERIZED_SLUG, typeof(FormEmailTemplateEditSection), "Edit", TemplateNames.SECTION_LAYOUT, UIPageOrder.NoOrder)]
 
 namespace XperienceCommunity.FormNotifications.UI;
+
+public class FormEmailTemplateEditSection : EditSectionPage<FormEmailTemplateInfo>
+{
+}
 
 public class FormEmailTemplateListingPage : ListingPage
 {
     private readonly IInfoProvider<FormEmailTemplateInfo> _formEmailTemplateInfoProvider;
     private readonly IInfoProvider<FormNotificationInfo> _formNotificationInfoProvider;
-    private readonly IPageLinkGenerator _pageLinkGenerator;
 
     public FormEmailTemplateListingPage(IInfoProvider<FormEmailTemplateInfo> formEmailTemplateInfoProvider,
-        IInfoProvider<FormNotificationInfo> formNotificationInfoProvider,
-        IPageLinkGenerator pageLinkGenerator)
+        IInfoProvider<FormNotificationInfo> formNotificationInfoProvider)
     {
         _formEmailTemplateInfoProvider = formEmailTemplateInfoProvider;
         _formNotificationInfoProvider = formNotificationInfoProvider;
-        _pageLinkGenerator = pageLinkGenerator;
     }
 
     protected override string ObjectType => FormEmailTemplateInfo.OBJECT_TYPE;
+
+    [PageParameter(typeof(IntPageModelBinder), typeof(FormsWorkspace))]
+    public int WorkspaceId { get; set; }
 
     public override Task ConfigurePage()
     {
@@ -36,8 +41,15 @@ public class FormEmailTemplateListingPage : ListingPage
             .AddColumn(nameof(FormEmailTemplateInfo.FormEmailTemplateSubject), "Default subject")
             .AddColumn(nameof(FormEmailTemplateInfo.FormEmailTemplateSender), "Sender");
 
-        PageConfiguration.HeaderActions.AddLink<FormEmailTemplateCreate>("New form email template");
-        PageConfiguration.AddEditRowAction<FormEmailTemplateEdit>();
+        var pageParameters = new PageParameterValues
+        {
+            { typeof(FormsWorkspace), WorkspaceId }
+        };
+
+        PageConfiguration.HeaderActions.AddLink<FormEmailTemplateCreate>(
+            "New form email template",
+            parameters: pageParameters);
+        PageConfiguration.AddEditRowAction<FormEmailTemplateEdit>(parameters: pageParameters);
 
         PageConfiguration.TableActions.AddDeleteAction("Delete");
 
@@ -45,15 +57,12 @@ public class FormEmailTemplateListingPage : ListingPage
     }
 
     [PageCommand]
-    public async Task<ICommandResponse> Delete(int id)
+    public override async Task<ICommandResponse<RowActionResult>> Delete(int id)
     {
         var formEmailTemplate = _formEmailTemplateInfoProvider.Get()
             .WhereEquals(nameof(FormEmailTemplateInfo.FormEmailTemplateId), id)
             .TypedResult
             .FirstOrDefault();
-
-        var listingPage = _pageLinkGenerator.GetPath(typeof(FormEmailTemplateListingPage));
-        var response = NavigateTo(listingPage);
 
         if (formEmailTemplate != null)
         {
@@ -66,12 +75,14 @@ public class FormEmailTemplateListingPage : ListingPage
 
             if (countFormsInUse > 0)
             {
-                return response.AddWarningMessage($"Could not delete as template is in use on {countFormsInUse} forms");
+                return ResponseFrom(new RowActionResult(false, false))
+                    .AddWarningMessage($"Could not delete as template is in use on {countFormsInUse} forms");
             }
 
             await _formEmailTemplateInfoProvider.DeleteAsync(formEmailTemplate);
         }
 
-        return response.AddSuccessMessage("Form email template was deleted");
+        return ResponseFrom(new RowActionResult(true, RefetchAllOnDelete))
+            .AddSuccessMessage("Form email template was deleted");
     }
 }

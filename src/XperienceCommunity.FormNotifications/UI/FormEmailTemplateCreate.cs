@@ -3,6 +3,7 @@ using CMS.Helpers;
 using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Forms;
 using Kentico.Xperience.Admin.Base.Forms.Internal;
+using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -18,6 +19,9 @@ public class FormEmailTemplateCreate : ModelEditPage<FormEmailTemplateModel>
     private readonly IInfoProvider<FormEmailTemplateInfo> _formEmailTemplateInfoProvider;
     private readonly IPageLinkGenerator _pageLinkGenerator;
     private FormEmailTemplateModel _model;
+
+    [PageParameter(typeof(IntPageModelBinder), typeof(FormsWorkspace))]
+    public int WorkspaceId { get; set; }
 
     public FormEmailTemplateCreate(IFormItemCollectionProvider formItemCollectionProvider,
         IFormDataBinder formDataBinder,
@@ -53,7 +57,11 @@ public class FormEmailTemplateCreate : ModelEditPage<FormEmailTemplateModel>
         _formEmailTemplateInfoProvider.Set(formNotification);
 
         // Initializes a client response
-        var editPageUrl = _pageLinkGenerator.GetPath(typeof(FormEmailTemplateEdit), new PageParameterValues() { { typeof(FormEmailTemplateEdit), formNotification.FormEmailTemplateId } });
+        var editPageUrl = _pageLinkGenerator.GetPath(typeof(FormEmailTemplateEdit), new PageParameterValues()
+        {
+            { typeof(FormsWorkspace), WorkspaceId },
+            { typeof(FormEmailTemplateEditSection), formNotification.FormEmailTemplateId }
+        });
         var response = NavigateTo(editPageUrl);
         response.AddSuccessMessage("From email template was saved");
 

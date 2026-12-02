@@ -1,12 +1,12 @@
 using OpenQA.Selenium;
-using OpenQA.Selenium.Edge;
+using OpenQA.Selenium.Chrome;
 
 namespace XperienceCommunity.FormNotifications.UITests;
 
 public abstract class UITestBase
 {
-    protected WebDriver WebDriver { get; private set; }
-    protected string DownloadsDirectory { get; private set; }
+    protected WebDriver WebDriver { get; private set; } = null!;
+    protected string DownloadsDirectory { get; private set; } = null!;
 
     protected void SetupDriver()
     {
@@ -18,21 +18,23 @@ public abstract class UITestBase
 
         Directory.CreateDirectory(DownloadsDirectory);
 
-        // Create EdgeOptions object
-        var edgeOptions = new EdgeOptions();
+        var chromeOptions = new ChromeOptions();
 
         // Add the preferences to EdgeOptions
-        edgeOptions.AddUserProfilePreference("download.default_directory", DownloadsDirectory);
+        chromeOptions.AddUserProfilePreference("download.default_directory", DownloadsDirectory);
 
-        var service = EdgeDriverService.CreateDefaultService(AppDomain.CurrentDomain.BaseDirectory);
-        WebDriver = new EdgeDriver(service, edgeOptions);
+        var service = ChromeDriverService.CreateDefaultService(AppDomain.CurrentDomain.BaseDirectory);
+        WebDriver = new ChromeDriver(service, chromeOptions);
 
         WebDriver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(Constants.DefaultImplicitWaitTimeSeconds);
     }
 
     protected void TearDownDriver()
     {
-        WebDriver.Quit();
-        WebDriver.Dispose();
+        if (WebDriver != null)
+        {
+            WebDriver.Quit();
+            WebDriver.Dispose();
+        }
     }
 }

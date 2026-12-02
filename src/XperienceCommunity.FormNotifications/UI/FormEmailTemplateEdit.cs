@@ -6,7 +6,7 @@ using System.Linq;
 using XperienceCommunity.FormNotifications.Models;
 using XperienceCommunity.FormNotifications.UI;
 
-[assembly: UIPage(typeof(FormEmailTemplateListingPage), PageParameterConstants.PARAMETERIZED_SLUG, typeof(FormEmailTemplateEdit), "Edit email template", TemplateNames.EDIT, 100, Icon = "xp-message")]
+[assembly: UIPage(typeof(FormEmailTemplateEditSection), "edit", typeof(FormEmailTemplateEdit), "Edit email template", TemplateNames.EDIT, 100, Icon = "xp-message")]
 
 namespace XperienceCommunity.FormNotifications.UI;
 
@@ -23,7 +23,7 @@ public class FormEmailTemplateEdit : FormEmailTemplateCreate
         _formEmailTemplateInfoProvider = formEmailTemplateInfoProvider;
     }
 
-    [PageParameter(typeof(IntPageModelBinder))]
+    [PageParameter(typeof(IntPageModelBinder), typeof(FormEmailTemplateEditSection))]
     public int ObjectId { get; set; }
 
     protected override FormEmailTemplateInfo GetFormEmailTemplateInfo()

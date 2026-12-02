@@ -5,50 +5,70 @@
 # and then cleans up by stopping the website and restoring the original location.
 # =============================================================================
 
-# Store the original location to restore later
-$originalLocation = Get-Location
-
 # Configuration
-$projectPath = "DancingGoat"
-$sourceProjectPath = "..\..\..\src\XperienceCommunity.FormNotifications"
-$testProjectPath = "..\..\..\..\src\XperienceCommunity.FormNotifications.UITests"
-$websiteStartupDelay = 10  # seconds
+$originalLocation = Get-Location
+$projectPath = Join-Path $PSScriptRoot "DancingGoat"
+$repositoryRoot = $PSScriptRoot
+while ($repositoryRoot -and -not (Test-Path (Join-Path $repositoryRoot "src\XperienceCommunity.FormNotifications.sln"))) {
+    $parent = Split-Path -Parent $repositoryRoot
+    if ($parent -eq $repositoryRoot) {
+        $repositoryRoot = $null
+        break
+    }
+    $repositoryRoot = $parent
+}
+if (-not $repositoryRoot) {
+    throw "Could not locate the repository root from $PSScriptRoot."
+}
+$testProjectPath = Join-Path $repositoryRoot "src\XperienceCommunity.FormNotifications.UITests"
+$websiteStartupTimeoutSeconds = 60
+$websiteOutputPath = Join-Path $env:TEMP "xperience-form-notifications-website-$PID.log"
+$websiteErrorPath = Join-Path $env:TEMP "xperience-form-notifications-website-error-$PID.log"
+$testExitCode = 1
 
 try {
     Write-Host "Starting UI test execution..." -ForegroundColor Green
     
     # =============================================================================
-    # Step 1: Start the npm process
-    # =============================================================================
-    Write-Host "Navigating to extension directory: $sourceProjectPath" -ForegroundColor Yellow
-    Set-Location -Path $sourceProjectPath
-    Set-Location -Path 'Client'
-    
-    Write-Host "Starting the npm process..." -ForegroundColor Yellow
-    $npmProcess = Start-Process -FilePath "npm" -ArgumentList "run start" -PassThru
-    
-    Set-Location -Path $originalLocation
-    
-    # =============================================================================
-    # Step 2: Start the website
+    # Step 1: Start the website
     # =============================================================================
     Write-Host "Navigating to project directory: $projectPath" -ForegroundColor Yellow
     Set-Location -Path $projectPath
     
     Write-Host "Starting the website..." -ForegroundColor Yellow
-    $websiteProcess = Start-Process -FilePath "dotnet" -ArgumentList "run" -PassThru
-    
-    Write-Host "Waiting $websiteStartupDelay seconds for website to start and npm to initialise..." -ForegroundColor Yellow
-    Start-Sleep -Seconds $websiteStartupDelay
+    $websiteProcess = Start-Process -FilePath "dotnet" `
+        -ArgumentList "run --no-build --launch-profile DancingGoat" `
+        -RedirectStandardOutput $websiteOutputPath `
+        -RedirectStandardError $websiteErrorPath `
+        -PassThru
+
+    $websiteStarted = $false
+    for ($attempt = 1; $attempt -le $websiteStartupTimeoutSeconds; $attempt++) {
+        $websiteProcess.Refresh()
+        if ($websiteProcess.HasExited) {
+            throw "Website exited during startup with code $($websiteProcess.ExitCode). Error output: $(Get-Content -Path $websiteErrorPath -Raw -ErrorAction SilentlyContinue)"
+        }
+
+        if (Test-NetConnection -ComputerName "localhost" -Port 53370 -InformationLevel Quiet -WarningAction SilentlyContinue) {
+            $websiteStarted = $true
+            break
+        }
+
+        Start-Sleep -Seconds 1
+    }
+
+    if (-not $websiteStarted) {
+        throw "Website did not start within $websiteStartupTimeoutSeconds seconds."
+    }
     
     # =============================================================================
-    # Step 3: Run the UI tests
+    # Step 2: Run the UI tests
     # =============================================================================
     Write-Host "Navigating to test project directory: $testProjectPath" -ForegroundColor Yellow
     Set-Location -Path $testProjectPath
     
     # Create test results directory
-    $testResultsParentDir = Join-Path $originalLocation "UI-TestResults"
+    $testResultsParentDir = Join-Path $PSScriptRoot "UI-TestResults"
     if (!(Test-Path $testResultsParentDir)) {
         New-Item -ItemType Directory -Path $testResultsParentDir -Force | Out-Null
     }
@@ -86,31 +106,9 @@ try {
 }
 finally {
     # =============================================================================
-    # Step 4: Cleanup
+    # Step 3: Cleanup
     # =============================================================================
     Write-Host "Cleaning up..." -ForegroundColor Yellow
-    
-    # Stop the npm process
-    if ($npmProcess -and !$npmProcess.HasExited) {
-        Write-Host "Stopping npm process and child processes (ID: $($npmProcess.Id))..." -ForegroundColor Yellow
-        
-        # Kill the entire process tree to ensure all child processes are terminated
-        try {
-            # Use taskkill to forcefully terminate the process tree
-            & taskkill /PID $npmProcess.Id /T /F 2>$null
-            Write-Host "npm process tree terminated." -ForegroundColor Yellow
-        }
-        catch {
-            # Fallback to PowerShell method if taskkill fails
-            try {
-                Get-Process -Id $npmProcess.Id -ErrorAction SilentlyContinue | Stop-Process -Force
-                Write-Host "npm process stopped using fallback method." -ForegroundColor Yellow
-            }
-            catch {
-                Write-Warning "Could not stop npm process: $_"
-            }
-        }
-    }
     
     # Stop the website process
     if ($websiteProcess -and !$websiteProcess.HasExited) {
@@ -122,6 +120,10 @@ finally {
     # Return to the original location
     Write-Host "Returning to original location..." -ForegroundColor Yellow
     Set-Location -Path $originalLocation
+
+    Remove-Item -Path $websiteOutputPath, $websiteErrorPath -Force -ErrorAction SilentlyContinue
     
     Write-Host "Cleanup completed. Script finished successfully!" -ForegroundColor Green
 }
+
+exit $testExitCode

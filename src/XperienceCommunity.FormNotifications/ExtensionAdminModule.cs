@@ -18,7 +18,7 @@ namespace XperienceCommunity.FormNotifications;
 
 internal class ExtensionAdminModule : AdminModule
 {
-    private ExtensionModuleInstaller? _installer;
+    private ExtensionModuleInstaller _installer;
 
     public ExtensionAdminModule()
         : base(Constants.ModuleName)
@@ -50,6 +50,6 @@ internal class ExtensionAdminModule : AdminModule
         parameters.Services.AddInfoObjectEventHandler<InfoObjectAfterInsertEvent<BizFormItem>, BizFormItemAfterInsertHandler>();
     }
 
-    private void InitializeModule(object? sender, EventArgs e) =>
+    private void InitializeModule(object sender, EventArgs e) =>
         _installer?.Install();
 }

@@ -6,15 +6,9 @@ namespace XperienceCommunity.FormNotifications.UITests.Helpers
     {
         public static void GoToContactFormSubmissions(WebDriver driver)
         {
-            // Open the admin
-            NavigationHelpers.GoToAdmin(driver);
-            // Click on the forms application tile
-            var formsTile = driver.FindByAttribute("data-testid", "action-tile-forms");
-            formsTile.Click();
-            // Go to the contact form
+            NavigationHelpers.GoToPath(driver, "/admin/forms/3/list");
             var contactForm = driver.FindByAttribute("title", "Contact Us");
             contactForm.Click();
-            // Go to submissions
             var submissionsMenuItem = driver.FindByAttribute("aria-label", "Submissions");
             submissionsMenuItem.Click();
         }

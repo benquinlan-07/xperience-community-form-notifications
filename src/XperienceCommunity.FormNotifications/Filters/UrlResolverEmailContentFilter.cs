@@ -7,6 +7,7 @@ using CMS.Websites.Internal;
 using CMS.Websites.Routing;
 using Microsoft.AspNetCore.Http;
 using System;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using XperienceCommunity.FormNotifications.Models;
@@ -22,7 +23,13 @@ internal sealed class UrlResolverEmailContentFilter : IEmailContentFilter
 
         var domain = await ResolveDomain(notificationDataContext.FormEmailTemplate.FormEmailTemplateServiceDomain);
         var baseUrl = Service.Resolve<IAbsoluteUrlBuilder>().BuildAbsoluteUrl(domain, "");
-        return HTMLHelper.ResolveUrls(emailText, baseUrl);
+        var resolvedRootRelativeUrls = Regex.Replace(
+            emailText ?? string.Empty,
+            "(?<attribute>\\b(?:href|src|poster)\\s*=\\s*)(?<quote>[\"'])(?<url>/(?!/)[^\"']*)\\k<quote>",
+            match => $"{match.Groups["attribute"].Value}{match.Groups["quote"].Value}{new Uri(new Uri(baseUrl), match.Groups["url"].Value)}{match.Groups["quote"].Value}",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        return HTMLHelper.ResolveUrls(resolvedRootRelativeUrls, baseUrl);
     }
 
     // Service domain is optional; fall back to the current channel's primary domain, then the request domain.
